@@ -1,11 +1,15 @@
 """Starts the API and creates the tables if they do not exist."""
 from contextlib import asynccontextmanager
 
+from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, UploadFile
 from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 
+load_dotenv()  # read .env before the modules below look for settings
+
 import models
+from ai_summaries import router as ai_router
 from auth import current_user, router as auth_router
 from claims import router as claims_router
 from dashboard import router as dashboard_router
@@ -25,6 +29,7 @@ app.include_router(auth_router)
 app.include_router(worklist_router)
 app.include_router(claims_router)
 app.include_router(dashboard_router)
+app.include_router(ai_router)
 
 
 @app.get("/health")
