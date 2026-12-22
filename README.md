@@ -6,6 +6,8 @@ first, keeps a history of every claim, and reports the money recovered.
 Built with React, FastAPI and SQLite for the ERISA Recovery developer challenge.
 The original task is in [CHALLENGE.md](CHALLENGE.md).
 
+**Live demo:** https://erisa-dev-challenge-main.onrender.com (the first load can take about a minute). Sign-in details are sent with my application.
+
 ## What you need
 
 - Python 3.11 or newer
