@@ -9,7 +9,8 @@ from sqlalchemy.orm import Session
 
 from auth import current_user
 from database import get_db
-from models import Activity, Claim, Payment, StatusChange, User
+from models import Account, Activity, Claim, Payment, StatusChange, User
+from worklist import appeal_deadline
 
 router = APIRouter(prefix="/claims", dependencies=[Depends(current_user)])
 
@@ -39,10 +40,25 @@ def rows_for(db, model, claim_id, order_by):
     return [as_dict(r) for r in db.scalars(select(model).where(model.claim_id == claim_id).order_by(order_by, model.id))]
 
 
+@router.get("")
+def find_claims(search: str = "", db: Session = Depends(get_db)):
+    """All claims, including paid and denied ones, so they can be opened again."""
+    query = (
+        select(Claim.id, Claim.claim_number, Claim.status, Account.hospital_name.label("hospital"))
+        .join(Account, Claim.account_id == Account.account_id)
+        .where(Claim.claim_number.contains(search.strip().upper()))
+        .order_by(Claim.claim_number)
+        .limit(100)
+    )
+    return [dict(row._mapping) for row in db.execute(query)]
+
+
 @router.get("/{claim_id}")
 def view_claim(claim: Claim = Depends(get_claim), db: Session = Depends(get_db)):
     return {
         "claim": as_dict(claim),
+        "hospital": db.get(Account, claim.account_id).hospital_name,
+        "appeal_deadline": appeal_deadline(claim)[0],
         "payments": rows_for(db, Payment, claim.id, Payment.payment_date),
         "activities": rows_for(db, Activity, claim.id, Activity.activity_date),
         "status_history": rows_for(db, StatusChange, claim.id, StatusChange.changed_at),

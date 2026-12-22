@@ -2,6 +2,7 @@
 import json
 import logging
 import os
+import re
 from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -12,20 +13,25 @@ from sqlalchemy.orm import Session
 from auth import current_user
 from dashboard import build_dashboard
 from database import get_db
-from models import Activity, Claim, Payment
+from models import Account, Activity, Claim, Payment
 
 logger = logging.getLogger(__name__)
 router = APIRouter(dependencies=[Depends(current_user)])
 
 CLAIM_PROMPT = (
     "You help insurance claim analysts. Summarize this claim in under 120 words of plain English. "
-    "Use only the facts given. Notes record what payer representatives said, and they are often wrong, "
-    "so write 'the rep said' and never treat it as confirmed. Money counts as received only if it is "
-    "listed under payments."
+    "Use only the facts given and do not guess what happened. Notes record what was written or what a "
+    "payer representative said, and reps are often wrong, so write 'the rep said' and never treat it "
+    "as confirmed. Do not say an appeal was filed unless the status is Appealed. If the notes disagree "
+    "with the status, say that the analyst should check it. Money counts as received only if it is "
+    "listed under payments. End with one suggested next step."
 )
 DASHBOARD_PROMPT = (
-    "Write a short report for a manager, under 120 words of plain English, about the money recovered. "
-    "Use only the numbers given and do not calculate new ones."
+    "Write a report for a manager in 3 or 4 sentences of plain English about the money recovered. "
+    "Do not list every number. Mention this month, the all-time total, the strongest month, the top "
+    "hospital and the top payer. 'Unknown payer' is money from claims with no payer name. Never say how many payments or claims "
+    "make up an amount unless that count is given. Use only the numbers given and do not "
+    "calculate new ones."
 )
 
 
@@ -39,6 +45,7 @@ def ask_model(instructions, facts):
     try:
         response = client.chat.completions.create(
             model=model,
+            temperature=0,  # less creative, more factual
             messages=[
                 {"role": "system", "content": instructions},
                 {"role": "user", "content": json.dumps(facts, default=str)},
@@ -81,6 +88,32 @@ def summarize_claim(claim_id: int, db: Session = Depends(get_db)):
     return {"summary": ask_model(CLAIM_PROMPT, claim_facts(db, claim))}
 
 
+def unmatched_note(db: Session):
+    """Written by code, not by the AI, so it is always exact."""
+    lines = []
+    for payment in db.scalars(select(Payment).where(Payment.claim_id.is_(None))):
+        account = db.get(Account, payment.account_id)
+        hospital = account.hospital_name if account else payment.account_id
+        lines.append(
+            f"Not included in the totals: ${payment.amount_cents / 100:,.2f} from {hospital} "
+            f"(reference {payment.reference}), because no claim {payment.claim_number} exists at this hospital."
+        )
+    return "\n\n".join(lines)
+
+
+def has_unknown_amounts(text, figures):
+    """True if the text mentions a dollar amount that is not one of our figures."""
+    rows = figures["over_time"] + figures["by_hospital"] + figures["by_payer"]
+    known = {round(row["amount"], 2) for row in rows} | {figures["total"], figures["this_month"]}
+    mentioned = re.findall(r"\$\s?(\d[\d,]*(?:\.\d+)?)", text)
+    return any(round(float(amount.replace(",", "")), 2) not in known for amount in mentioned)
+
+
 @router.post("/dashboard/summary")
 def summarize_dashboard(db: Session = Depends(get_db)):
-    return {"summary": ask_model(DASHBOARD_PROMPT, build_dashboard(db, date.today()))}
+    figures = build_dashboard(db, date.today())
+    del figures["unmatched"]  # we report this ourselves, below
+    text = ask_model(DASHBOARD_PROMPT, figures)
+    if has_unknown_amounts(text, figures):
+        raise HTTPException(502, "The AI report had a wrong number, so it is not shown. Please try again.")
+    return {"summary": f"{text}\n\n{unmatched_note(db)}".strip()}
