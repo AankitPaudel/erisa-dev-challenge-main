@@ -42,7 +42,7 @@ export default function DashboardPage() {
           {summary.isPending ? "Writing… this can take a minute" : "Write an AI report"}
         </button>
         {summary.error && <p className="error">{summary.error.message}</p>}
-        {summary.data && <Markdown>{summary.data.summary}</Markdown>}
+        {summary.data && <div className="ai"><Markdown>{summary.data.summary}</Markdown></div>}
       </section>
 
       <section className="card">

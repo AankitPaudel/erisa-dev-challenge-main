@@ -139,7 +139,7 @@ export default function ClaimPage() {
         {summary.error && <p className="error">{summary.error.message}</p>}
         {summary.data && (
           <>
-            <Markdown>{summary.data.summary}</Markdown>
+            <div className="ai"><Markdown>{summary.data.summary}</Markdown></div>
             <p className="muted">Written by AI. Check it against the history.</p>
           </>
         )}
@@ -168,7 +168,7 @@ export default function ClaimPage() {
         <StatusForm key={claim.status} claim={claim} />
         {changes.map((c) => (
           <p key={c.id} className="muted">
-            {shortDate(c.changed_at)}: {c.old_status} → {c.new_status} {c.reason && `(${c.reason})`}
+            {shortDate(c.changed_at)}: {c.old_status} → {c.new_status} by {c.changed_by} {c.reason && `(${c.reason})`}
           </p>
         ))}
       </section>

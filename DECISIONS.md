@@ -48,8 +48,12 @@ A bad row is reported with its line number, and the other rows are still importe
 
 ## With more time
 
+- Sign-ins, imports and status changes are logged with the user's id, not patient details.
+- Five wrong passwords lock that username for 15 minutes. The count is kept in memory.
+- Status names are accepted in any capitals or spacing.
+
 - Flag impossible dates and status/money mismatches for review.
-- Add roles, sign-in rate limiting, HTTPS and an audit log of imports.
+- Add roles, HTTPS, and a stored audit log of imports and sign-ins.
 - Add better logging, database migrations and paging for large lists.
-- Add more tests, especially for the CSV import.
+- Add more tests for the screens and for unusual files.
 - Move from SQLite to PostgreSQL.
