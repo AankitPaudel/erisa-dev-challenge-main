@@ -83,10 +83,17 @@ export default function TodayPage() {
             <h1>Today's work</h1>
             <div className="tabs">
                 {Object.entries(GROUPS).map(([key, { label }]) => (
-                    <button key={key} className={key === group ? "tab selected" : "tab"} onClick={() => setGroup(key)}>
+                    <button
+                        key={key}
+                        className={key === group ? "tab selected" : "tab"}
+                        aria-pressed={key === group}
+                        onClick={() => setGroup(key)}
+                    >
                         <span>{label}</span>
-                        <b>{inGroup(key).length}</b>
-                        <small>{totalOwed(inGroup(key))}</small>
+                        <b>
+                            {inGroup(key).length} {inGroup(key).length === 1 ? "claim" : "claims"}
+                        </b>
+                        <small>{totalOwed(inGroup(key))} owed</small>
                     </button>
                 ))}
             </div>
@@ -107,7 +114,7 @@ export default function TodayPage() {
                     Deadline on or before
                     <input type="date" value={filters.dueBy} onChange={(e) => setFilter("dueBy", e.target.value)} />
                 </label>
-                <button onClick={() => setFilters(NO_FILTERS)}>Clear filters</button>
+                <button className="clear-filters" onClick={() => setFilters(NO_FILTERS)}>Clear filters</button>
             </div>
 
             <p className="muted">

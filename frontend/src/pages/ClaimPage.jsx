@@ -116,6 +116,7 @@ export default function ClaimPage() {
 
   const { claim, payments, activities, status_history: changes } = data;
   const received = payments.reduce((sum, p) => sum + p.amount_cents, 0);
+  const stillOwed = Math.max(0, claim.expected_cents - received);
 
   return (
     <>
@@ -129,6 +130,7 @@ export default function ClaimPage() {
         <span>Appeal deadline<b>{shortDate(data.appeal_deadline)}</b></span>
         <span>Expected<b>{money(claim.expected_cents / 100)}</b></span>
         <span>Received<b>{money(received / 100)}</b></span>
+        <span>Still owed<b>{money(stillOwed / 100)}</b></span>
       </div>
 
       <section className="card">

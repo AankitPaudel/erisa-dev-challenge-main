@@ -50,7 +50,7 @@ export default function DashboardPage() {
         <ResponsiveContainer width="100%" height={260}>
           <BarChart data={data.over_time}>
             <XAxis dataKey="month" />
-            <YAxis width={70} />
+            <YAxis width={100} tickFormatter={(value) => money(value)} />
             <Tooltip formatter={(value) => money(value)} />
             <Bar dataKey="amount" name="Recovered" fill="#2457a6" maxBarSize={60} />
           </BarChart>
