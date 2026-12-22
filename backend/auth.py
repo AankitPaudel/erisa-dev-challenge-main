@@ -1,6 +1,8 @@
 """Sign-in: passwords are stored only as hashes, and each request carries a signed token."""
+import logging
 import os
 import secrets
+import time
 from datetime import datetime, timedelta, timezone
 
 import jwt
@@ -17,6 +19,11 @@ from models import User
 SECRET_KEY = os.getenv("SECRET_KEY") or secrets.token_hex(32)
 TOKEN_HOURS = 8  # one working day
 
+MAX_FAILURES = 5
+LOCK_SECONDS = 15 * 60
+
+logger = logging.getLogger(__name__)
+failures: dict[str, list[float]] = {}  # username -> times of recent wrong passwords
 passwords = PasswordHash.recommended()
 token_from_request = OAuth2PasswordBearer(tokenUrl="login")
 router = APIRouter()
@@ -24,9 +31,16 @@ router = APIRouter()
 
 @router.post("/login")
 def login(form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
+    recent = [t for t in failures.get(form.username, []) if time.time() - t < LOCK_SECONDS]
+    if len(recent) >= MAX_FAILURES:
+        raise HTTPException(429, "Too many wrong passwords. Please wait 15 minutes.")
     user = db.scalar(select(User).filter_by(username=form.username))
     if user is None or not passwords.verify(form.password, user.password_hash):
+        failures[form.username] = recent + [time.time()]
+        logger.warning("failed sign-in")
         raise HTTPException(401, "Wrong username or password")
+    failures.pop(form.username, None)
+    logger.info("user %s signed in", user.id)
     expires = datetime.now(timezone.utc) + timedelta(hours=TOKEN_HOURS)
     token = jwt.encode({"sub": str(user.id), "exp": expires}, SECRET_KEY, algorithm="HS256")
     return {"access_token": token, "token_type": "bearer"}

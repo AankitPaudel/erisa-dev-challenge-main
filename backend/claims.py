@@ -1,4 +1,5 @@
 """One claim: view it, log work on it, correct an entry and change its status."""
+import logging
 from datetime import date
 from typing import Literal
 
@@ -12,6 +13,7 @@ from database import get_db
 from models import Account, Activity, Claim, Payment, StatusChange, User
 from worklist import appeal_deadline
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/claims", dependencies=[Depends(current_user)])
 
 
@@ -40,6 +42,14 @@ def rows_for(db, model, claim_id, order_by):
     return [as_dict(r) for r in db.scalars(select(model).where(model.claim_id == claim_id).order_by(order_by, model.id))]
 
 
+def status_history(db, claim_id):
+    """Each change, with the name of the person who made it."""
+    changes = rows_for(db, StatusChange, claim_id, StatusChange.changed_at)
+    for change in changes:
+        change["changed_by"] = db.get(User, change["user_id"]).full_name
+    return changes
+
+
 @router.get("")
 def find_claims(search: str = "", db: Session = Depends(get_db)):
     """All claims, including paid and denied ones, so they can be opened again."""
@@ -61,7 +71,7 @@ def view_claim(claim: Claim = Depends(get_claim), db: Session = Depends(get_db))
         "appeal_deadline": appeal_deadline(claim)[0],
         "payments": rows_for(db, Payment, claim.id, Payment.payment_date),
         "activities": rows_for(db, Activity, claim.id, Activity.activity_date),
-        "status_history": rows_for(db, StatusChange, claim.id, StatusChange.changed_at),
+        "status_history": status_history(db, claim.id),
     }
 
 
@@ -127,4 +137,5 @@ def change_status(
     )
     claim.status = change.status
     db.commit()
+    logger.info("user %s changed claim %s to %s", user.id, claim.id, change.status)
     return as_dict(claim)

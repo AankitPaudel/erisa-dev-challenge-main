@@ -24,6 +24,15 @@ def clean_claim_number(value):
     return number
 
 
+def clean_status(value):
+    """Accepts 'new', 'NEW' or 'denied-final' and returns the standard spelling."""
+    key = "".join((value or "").split()).lower()
+    for status in STATUSES:
+        if status.replace(" ", "").lower() == key:
+            return status
+    raise ValueError(f"unknown status '{value}'")
+
+
 def clean_payer(value):
     name = clean_text(value)
     if name.isupper():
@@ -70,9 +79,7 @@ def import_claim(db, row):
     account_id = clean_text(row["account_id"])
     if db.get(Account, account_id) is None:
         raise ValueError(f"unknown hospital '{account_id}'")
-    status = clean_text(row["status"])
-    if status not in STATUSES:
-        raise ValueError(f"unknown status '{status}'")
+    status = clean_status(row["status"])
 
     values = dict(
         account_id=account_id,

@@ -1,4 +1,5 @@
 """Starts the API and creates the tables if they do not exist."""
+import logging
 from contextlib import asynccontextmanager
 
 from dotenv import load_dotenv
@@ -6,6 +7,8 @@ from fastapi import Depends, FastAPI, UploadFile
 from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+logger = logging.getLogger(__name__)
 load_dotenv()  # read .env before the modules below look for settings
 
 import models
@@ -43,6 +46,7 @@ def import_csv(
     db: Session = Depends(get_db),
     user: models.User = Depends(current_user),
 ):
+    logger.info("user %s imported %s file(s)", user.id, len(files))
     return import_files(db, [(f.filename, f.file.read()) for f in files])
 
 

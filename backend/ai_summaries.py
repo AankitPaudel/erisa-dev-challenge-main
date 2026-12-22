@@ -20,20 +20,25 @@ router = APIRouter(dependencies=[Depends(current_user)])
 
 CLAIM_PROMPT = (
     "You help insurance claim analysts. Summarize this claim in under 120 words of plain English. "
+    "Use exactly these four bold headings, each on its own line with a blank line before it: "
+    "**Where it stands** (one sentence), **What happened** (up to 4 short bullet points, oldest first), "
+    "**Check this** (anything that disagrees or is missing, or 'Nothing found') and **Next step** "
+    "(one suggested action). Write dates like Dec 22, 2026. Do not use tables. "
     "Use only the facts given and do not guess what happened. Notes record what was written or what a "
     "payer representative said, and reps are often wrong, so write 'the rep said' and never treat it "
     "as confirmed. Do not say an appeal was filed unless the status is Appealed. If the notes disagree "
     "with the status, say that the analyst should check it. Money counts as received only if it is "
-    "listed under payments. End with one suggested next step."
+    "listed under payments."
 )
 DASHBOARD_PROMPT = (
-    "Write a report for a manager in 3 or 4 sentences of plain English about the money recovered. "
-    "Do not list every number. Mention this month, the all-time total, the strongest month, the top "
-    "hospital and the top payer. 'Unknown payer' is money from claims with no payer name. Never say how many payments or claims "
+    "Write a short report for a manager in plain English about the money recovered. "
+    "Start with one sentence under the bold heading **Summary**. Then, under the bold heading "
+    "**Highlights**, give one short bullet point each for this month, the all-time total, the strongest "
+    "month, the top hospital and the top payer. Do not use tables and do not list every number. "
+    "'Unknown payer' is money from claims with no payer name. Never say how many payments or claims "
     "make up an amount unless that count is given. Use only the numbers given and do not "
     "calculate new ones."
 )
-
 
 def ask_model(instructions, facts):
     base_url = os.getenv("LLM_BASE_URL")
