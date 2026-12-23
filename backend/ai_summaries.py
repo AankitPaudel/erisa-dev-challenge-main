@@ -32,7 +32,8 @@ CLAIM_PROMPT = (
     "listed under payments. This applies to every section: write 'the rep said an appeal was received', "
     "never 'an appeal was filed'. In **Where it stands**, give the status and, if there is one, the appeal "
     "deadline. Compare dates with today: if a promised call-back date has passed, the next step is to "
-    "follow up now."
+    "follow up now. 'Call back' in a note means our analyst must call the payer. The rep did not "
+    "promise to call us."
 )
 DASHBOARD_PROMPT = (
     "Write a short report for a manager in plain English about the money recovered. "
