@@ -33,7 +33,8 @@ CLAIM_PROMPT = (
     "never 'an appeal was filed'. In **Where it stands**, give the status and, if there is one, the appeal "
     "deadline. Compare dates with today: if a promised call-back date has passed, the next step is to "
     "follow up now. 'Call back' in a note means our analyst must call the payer. The rep did not "
-    "promise to call us."
+    "recorded. Never say that no letter was received."
+    
 )
 DASHBOARD_PROMPT = (
     "Write a short report for a manager in plain English about the money recovered. "
@@ -80,6 +81,7 @@ def claim_facts(db: Session, claim: Claim):
         "today": date.today(),
         "status": claim.status,
         "appeal_deadline": appeal_deadline(claim)[0],
+        "deadline_is_estimated": appeal_deadline(claim)[1],
         "payer": claim.payer_name,
         "denial_reason": claim.denial_reason,
         "denial_date": claim.denial_date,
